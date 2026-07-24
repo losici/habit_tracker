@@ -9,7 +9,7 @@ A desktop-first habit tracker that lets a person build daily routines, check the
 | Platform | Desktop (Windows-first MVP), standalone app, no app store |
 | Status | Draft v0.1 |
 | Last updated | 2026-07-24 |
-| Owner | Product owner (you) |
+| Owner | Product owner |
 
 ---
 

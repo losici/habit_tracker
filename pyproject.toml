@@ -1,0 +1,25 @@
+[project]
+name = "habit-tracker"
+version = "0.1.0"
+description = "A desktop-first, offline habit tracker built with Flet and SQLite."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+authors = [{ name = "Lorenza Siciliani" }]
+dependencies = [
+    "flet (>=0.28.3,<0.29.0)",
+]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0"
+
+[tool.flet]
+org = "com.habittracker"
+product = "Habit Tracker"
+company = "Habit Tracker"
+copyright = "Copyright (C) 2026"
+
+[tool.flet.app]
+path = "src"
