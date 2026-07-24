@@ -11,8 +11,8 @@ Build tasks for the MVP (Flet + Python), derived from [PRD.md](PRD.md). Tasks ar
 
 ## Tasks
 
-- [ ] 1. Scaffold Flet project
-  - `pyproject.toml` with `[tool.flet]` config, app package layout, `main.py` entry, `.gitignore`, README, pinned dependencies.
+- [x] 1. Scaffold Flet project
+  - Poetry-managed `pyproject.toml` (Poetry 2.x, PEP 621 `[project]` table) plus Flet's `[tool.flet]` / `[tool.flet.app]` config in the same file; `src` layout, `main.py` entry, `.gitignore`, README, pinned dependencies (incl. `flet`), `requires-python` in a Flet-supported range.
 
 - [ ] 2. Local data layer
   - Storage schema for profiles, habits, and completions; init/migrations; repository/DAO functions.
