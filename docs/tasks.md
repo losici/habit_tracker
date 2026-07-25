@@ -38,7 +38,7 @@ Build tasks for the MVP (Flet + Python), derived from [PRD.md](PRD.md). Tasks ar
 - [x] 9. Navigation and UI polish
   - Routing between screens, consistent Material theme, empty states, keyboard-friendly toggles.
 
-- [ ] 10. Tests
+- [x] 10. Tests
   - Unit tests for streak logic, weekly stats aggregation, and data-layer functions.
 
 - [ ] 11. Packaging
