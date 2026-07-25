@@ -24,8 +24,10 @@ def build_login_view(controller: "AppController") -> ft.View:
         options=[ft.DropdownOption(key=p.username, text=p.username) for p in profiles],
         width=320,
     )
+    # Use data= (not key=): a non-null TextField key makes Flet drop focus
+    # after every character (BUG-008 / flet#1460).
     login_password = ft.TextField(
-        key="auth-login-password",
+        data="auth-login-password",
         label="Password",
         password=True,
         can_reveal_password=True,
@@ -33,17 +35,19 @@ def build_login_view(controller: "AppController") -> ft.View:
     )
 
     register_username = ft.TextField(
-        key="auth-register-username", label="Username", width=320
+        data="auth-register-username",
+        label="Username",
+        width=320,
     )
     register_password = ft.TextField(
-        key="auth-register-password",
+        data="auth-register-password",
         label="Password",
         password=True,
         can_reveal_password=True,
         width=320,
     )
     register_confirm = ft.TextField(
-        key="auth-register-confirm-password",
+        data="auth-register-confirm-password",
         label="Confirm password",
         password=True,
         can_reveal_password=True,

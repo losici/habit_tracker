@@ -167,16 +167,19 @@ def build_habits_view(controller: "AppController") -> ft.Control:
 def _open_habit_dialog(
     controller: "AppController", habit: Optional[Habit] = None
 ) -> None:
+    # data= instead of key=: TextField key drops focus while typing (BUG-008).
     name = ft.TextField(
-        key="habit-dialog-name", label="Name", value=habit.name if habit else ""
+        data="habit-dialog-name",
+        label="Name",
+        value=habit.name if habit else "",
     )
     color = ft.TextField(
-        key="habit-dialog-color",
+        data="habit-dialog-color",
         label="Color (hex)",
         value=habit.color if habit else "#4F46E5",
     )
     icon = ft.TextField(
-        key="habit-dialog-icon",
+        data="habit-dialog-icon",
         label="Icon name",
         value=habit.icon if habit else "check_circle",
     )
@@ -220,7 +223,6 @@ def _open_habit_dialog(
     frequency.on_change = frequency_changed
 
     dialog = ft.AlertDialog(
-        key="habit-dialog",
         modal=True,
         scrollable=True,
         title=ft.Text("Edit habit" if habit else "Add habit"),

@@ -50,10 +50,13 @@ class AppController:
         self.today_day = date.today()
         self.stats_anchor = date.today()
 
-    def start(self) -> None:
+    def start(self, profile: Profile | None = None) -> None:
         self.page.on_route_change = self._on_route_change
         self.page.on_view_pop = self._on_view_pop
-        self.go("/login")
+        if profile is None:
+            self.go("/login")
+        else:
+            self.complete_login(profile)
 
     def go(self, route: str) -> None:
         self.page.go(route)
@@ -97,7 +100,6 @@ class AppController:
             else ""
         )
         rail = ft.NavigationRail(
-            key="app-navigation",
             selected_index=selected_index,
             label_type=ft.NavigationRailLabelType.ALL,
             min_width=88,

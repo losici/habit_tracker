@@ -17,6 +17,7 @@ from typing import Optional, Union
 
 APP_DIR_NAME = "HabitTracker"
 DB_FILENAME = "habit_tracker.db"
+DB_PATH_ENV = "HABIT_TRACKER_DB_PATH"
 SCHEMA_VERSION = 2
 
 
@@ -34,7 +35,15 @@ def get_data_dir() -> Path:
 
 
 def get_db_path() -> Path:
-    """Full path to the SQLite database file."""
+    """Full path to the SQLite database file.
+
+    ``HABIT_TRACKER_DB_PATH`` overrides the normal user-data location. The UI
+    test server uses this to keep test records out of the real application
+    database.
+    """
+    override = os.environ.get(DB_PATH_ENV)
+    if override:
+        return Path(override)
     return get_data_dir() / DB_FILENAME
 
 

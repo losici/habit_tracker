@@ -34,10 +34,34 @@ poetry run flet build windows
 
 The packaged app is written to `build/windows/`. Use `flet build macos` or `flet build linux` on the respective OS. A build requires the Flutter SDK to be installed and on your `PATH`.
 
-## Test
+## Tests
+
+Run the current automated unit and integration tests:
 
 ```bash
 poetry run pytest
+```
+
+These tests exercise the services, repositories, and SQLite data layer without
+opening the Flet interface.
+
+Install Chromium once for the Playwright UI tests:
+
+```bash
+poetry run playwright install chromium
+```
+
+Then run the UI tests:
+
+```bash
+poetry run pytest ui_tests --browser chromium
+```
+
+They run headlessly against the Flet web interface and use a new temporary
+SQLite database for every test. Add `--headed` to watch the browser:
+
+```bash
+poetry run pytest ui_tests --browser chromium --headed
 ```
 
 ## Project layout
@@ -46,5 +70,7 @@ poetry run pytest
 src/
   main.py               # Flet entry point (thin)
   habit_tracker/        # application package (views, services, data layer)
+tests/                  # fast service and data-layer tests
+ui_tests/               # Playwright browser UI tests
 docs/                   # PRD, architecture, task list
 ```

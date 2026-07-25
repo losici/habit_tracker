@@ -175,6 +175,55 @@ Use the stable view/state and dialog IDs from
   - **Root cause — intentional “grace for today” rule:** `StreakService._current_streak` excludes an incomplete `as_of` day from the walk, so an unchecked today does **not** break the prior streak. That matches PRD D1 AC3 (“A not-yet-completed today does not break the streak until the day ends”) and the service docstring / unit test `test_daily_streak_ignores_incomplete_today_until_day_ends`.
   - **Observed math:** With prior days complete, check today → current N+1; uncheck today → current N (today’s contribution removed, prior streak kept). Flame stays active whenever N > 0. Only when today was the sole contributor does unchecking go to 0 and clear the flame.
   - **Product decision needed:** Keep AC3 (close as working as designed / clarify copy, e.g. flame means “streak alive, today still open”), **or** change the rule so undoing today’s completion immediately treats today as a miss / zeros current streak (would contradict current PRD AC3). A middle option is a distinct “at risk” flame while today is unchecked.
+
+### BUG-008 — Password field loses focus after typing one character
+
+- **Status:** Ready to verify
+- **Severity:** High
+- **Area:** Login
+- **View/state ID:** `AUTH-LOGIN` / `AUTH-REGISTER` (password fields)
+- **Connection/action:** Focus password TextField → type a character
+- **Environment:** Development (Poetry / Flet on Windows)
+- **Starting state:** Welcome Back or Create profile screen; password field focused
+- **Steps to reproduce:**
+  1. Open login or register.
+  2. Click into the password field.
+  3. Type one letter.
+- **Expected:** Cursor stays in the password field so the user can keep typing.
+- **Actual:** After the first character, the cursor leaves the field (focus is lost), so typing the rest of the password is interrupted.
+- **Frequency:** Always (reported during manual testing)
+- **Notes or evidence:**
+  - Classic Flet symptom when the view is rebuilt / `page.update()` on each keystroke, remounting the TextField and clearing focus.
+  - Check `login_view` password fields and any parent refresh/rebuild triggered while typing.
+  - **Investigation — not a login rebuild-on-keystroke bug:** Password fields have no `on_change` handler, and `page.update()` / `refresh()` only run on submit errors or card toggle—not while typing.
+  - **Root cause:** Login/register `TextField`s set Flet `key=` (e.g. `key="auth-login-password"`). In Flet, a non-null `key` on `TextField` makes the control lose keyboard focus after every character ([flet-dev/flet#1460](https://github.com/flet-dev/flet/issues/1460), [#3950](https://github.com/flet-dev/flet/issues/3950)). That matches the reported one-character-then-blur behavior exactly.
+  - **Fix:** Replaced `key=` with `data=` on login/register TextFields and on Add/Edit habit dialog name/color/icon TextFields so typing keeps focus while automation ids remain available.
+
+### BUG-009 — Checking yesterday after undoing today incorrectly increments current streak
+
+- **Status:** Confirmed
+- **Severity:** High
+- **Area:** Today
+- **View/state ID:** `TODAY-LIST` (today and previous day within retroactive window)
+- **Connection/action:** Today check/uncheck → navigate to yesterday → complete habit
+- **Environment:** Development (Poetry / Flet on Windows)
+- **Starting state:** Daily (every day) habit exists; user is on Today view
+- **Steps to reproduce:**
+  1. Add a habit scheduled for every day.
+  2. On Today, check the habit, then uncheck it (streak appears to reset).
+  3. Navigate to yesterday.
+  4. Check/complete the same habit for yesterday.
+- **Expected:** Completing yesterday should update history consistently; current streak should not jump in a surprising way relative to today still being unchecked (or should follow the documented streak rules clearly).
+- **Actual:** After undoing today, going to yesterday and adding/completing the habit causes the **current streak to increment**.
+- **Frequency:** Always (reported during manual testing)
+- **Notes or evidence:**
+  - Related to streak rules discussed in BUG-007 (incomplete today does not break current streak until day ends).
+  - Likely interaction: undoing today removes today’s contribution, then completing yesterday extends the prior consecutive chain, so current streak rises even though today is still incomplete.
+  - Confirm whether this matches intended PRD math or is a recompute/display bug; clarify expected UX for retroactive yesterday + unchecked today.
+  - **Investigation — not a stale recompute bug:** `today_view` always recalculates `streaks.for_habit(..., as_of=snapshot.day)` after `set_done` + `refresh`. Completions for yesterday persist correctly.
+  - **Root cause — PRD D1 AC3 + retroactive check-in:** `_current_streak` drops an incomplete `as_of` day before walking backward. With today unchecked, current streak is the consecutive completed chain ending at the most recent completed due day (yesterday once it is checked). Completing yesterday therefore lengthens that chain, so the displayed current streak rises even though today is still open.
+  - **Reproduced math (daily habit):** check today → uncheck today → current `0`; complete yesterday → current becomes `1` (or higher if earlier days were already done). Returning to Today with today still unchecked still shows that same current value because incomplete today is ignored until the day ends (same rule as BUG-007).
+  - **Product decision needed:** Keep AC3 (close as working as designed; document that filling yesterday while today is open can raise current streak / keep the flame). Or change streak rules so an incomplete today caps/hides current streak until today is completed (would contradict current AC3). Same decision family as BUG-007.
 ## Bug entry template
 
 ### BUG-XXX — Short description
