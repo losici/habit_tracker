@@ -83,7 +83,7 @@ Use the stable view/state and dialog IDs from
 
 ### BUG-004 — Add Habit: Saturday and Sunday cannot be selected for specific weekdays
 
-- **Status:** Open
+- **Status:** Ready to verify
 - **Severity:** High
 - **Area:** Habits
 - **View/state ID:** `DIALOG-HABIT-ADD`
@@ -99,6 +99,35 @@ Use the stable view/state and dialog IDs from
 - **Frequency:** Always
 - **Notes or evidence:**
   - Weekend days appear in the UI but are non-interactive / do not update visual state.
+  - **Investigation — not a domain/storage bug:** `WEEKDAYS` builds seven equal checkboxes (Mon=0 … Sun=6). `HabitService` accepts weekdays `0..6`; `weekdays_to_mask` / SQLite `weekdays_mask` round-trip Sat/Sun correctly (mask bit 5 and 6). Tests already create Saturday-only habits via the service layer.
+  - **Root cause (UI layout):** In `_open_habit_dialog`, the seven checkboxes sit in `ft.Row(..., wrap=True)` inside a fixed-width (`460`) non-scrolling `ft.Column` used as `AlertDialog` content, and the dialog does not set `scrollable=True`. Mon–Fri fit on the first wrapped line; Sat/Sun wrap to a second line that overflows the dialog content area. Flutter/Flet AlertDialog content that overflows is clipped and typically not hittable, which matches “visible but cannot toggle.”
+  - **Save path is fine if values were set:** `selected_days` enumerates all `weekday_boxes`; once Sat/Sun can be checked, persistence would work.
+  - **Fix:** Weekday checkboxes use two fixed rows (Mon–Fri, Sat–Sun) and `AlertDialog(scrollable=True)` so weekends stay inside the dialog hit area. Same dialog path covers `DIALOG-HABIT-EDIT`.
+
+### BUG-005 — Past calendar days do not show tracked habits for retroactive check-in
+
+- **Status:** Ready to verify
+- **Severity:** High
+- **Area:** Today
+- **View/state ID:** `TODAY-EMPTY` (possibly should be `TODAY-LIST` for past days within the window)
+- **Connection/action:** `/today` → previous-day navigation → Add a habit → `HABITS-LIST`
+- **Environment:** Development (Poetry / Flet on Windows)
+- **Starting state:** At least one active habit already created; user is on Today and navigates to a past day within the retroactive window
+- **Steps to reproduce:**
+  1. Create and track at least one habit.
+  2. On the Today calendar, go to a past day.
+  3. Look for the habit already being tracked and try to mark it.
+  4. If the empty state is shown, click “Add a habit.”
+- **Expected:** Existing habits that were due on that past day appear so the user can complete/undo them (retroactive check-in within the allowed window).
+- **Actual:** The already-tracked habit is not shown on the past day. Clicking “Add a habit” navigates to the Habits list screen instead of allowing check-in for an existing tracked habit.
+- **Frequency:** Always (reported during manual testing)
+- **Notes or evidence:**
+  - User intent is retroactive completion of an existing habit, not creating a new habit.
+  - Current empty-state link to `HABITS-LIST` matches the `TODAY-EMPTY` wireframe for “create a habit,” but is misleading when the user already has habits and expects them on past days.
+  - **Investigation — primary cause (creation-date filter):** `TodayService.get_day` only includes a habit when `habit.created_at.date() <= target` (and `is_due_on`). Toggle/`set_done` also call `_require_not_before_creation`, which rejects check-ins before the habit’s creation date. Habits created during the same testing session therefore never appear on any past day, so the view falls through to `TODAY-EMPTY` even though active habits exist. Day navigation itself works (`move_today` updates `today_day` and refreshes).
+  - **Product decision:** PRD C3 now explicitly requires a currently active habit to be checkable on any frequency-scheduled day within the retroactive window, including days before the habit was created. The creation-date guards therefore violate the requirement and must be removed; pre-creation retroactive completions must also count toward streaks and stats.
+  - **Fix:** Removed creation-date filtering and `_require_not_before_creation` from `TodayService`. Streaks and weekly stats count pre-creation completions without treating other pre-creation days as misses. Unit tests cover the Today/streak/stats paths.
+  - **Secondary causes (can also yield empty past days):** weekly frequency (habit not scheduled on that weekday); previously also BUG-004 (weekend weekdays may never be saved).
 
 ## Bug entry template
 

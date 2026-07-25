@@ -89,21 +89,21 @@ class StatsService:
         )
 
         previous_start = start - timedelta(days=7)
-        previous_exists = any(
-            habit.created_at and habit.created_at.date() <= previous_start + timedelta(days=6)
-            for habit in self.habits.list_all(profile_id)
+        _, previous_completed, previous_due = self._aggregate(
+            profile_id,
+            previous_start,
+            previous_start + timedelta(days=6),
+            today,
         )
         previous_rate: Optional[float] = None
-        if previous_exists:
-            _, previous_completed, previous_due = self._aggregate(
-                profile_id,
-                previous_start,
-                previous_start + timedelta(days=6),
-                today,
-            )
-            previous_rate = (
-                previous_completed / previous_due if previous_due else 0.0
-            )
+        if previous_due:
+            previous_rate = previous_completed / previous_due
+        elif any(
+            habit.created_at
+            and habit.created_at.date() <= previous_start + timedelta(days=6)
+            for habit in self.habits.list_all(profile_id)
+        ):
+            previous_rate = 0.0
 
         return WeeklyStats(
             week_start=start,
@@ -125,31 +125,40 @@ class StatsService:
         rows: list[HabitWeekStats] = []
 
         for habit in self.habits.list_all(profile_id):
-            habit_start = max(
-                start, habit.created_at.date() if habit.created_at else start
-            )
+            created = habit.created_at.date() if habit.created_at else start
+            habit_start = max(start, created)
             habit_end = effective_end
             if habit.archived_at:
                 habit_end = min(
                     habit_end, habit.archived_at.date() - timedelta(days=1)
                 )
-            if habit_start > habit_end:
-                continue
+            habit_id = self._require_id(habit)
+            completed_days = frozenset(completed_by_habit.get(habit_id, set()))
 
-            due_days = frozenset(
-                day
-                for day in self._date_range(habit_start, habit_end)
-                if habit.is_scheduled_on(day)
-            )
+            due_days: set[date] = set()
+            if habit_start <= habit_end:
+                due_days.update(
+                    day
+                    for day in self._date_range(habit_start, habit_end)
+                    if habit.is_scheduled_on(day)
+                )
+            # Pre-creation completions in this week count toward stats without
+            # inventing misses for other pre-creation days (PRD C3 AC4).
+            if created > start:
+                pre_end = min(habit_end, created - timedelta(days=1))
+                if start <= pre_end:
+                    due_days.update(
+                        day
+                        for day in self._date_range(start, pre_end)
+                        if habit.is_scheduled_on(day) and day in completed_days
+                    )
+
             if not due_days:
                 continue
-            completed_days = frozenset(
-                completed_by_habit.get(self._require_id(habit), set())
-            )
             rows.append(
                 HabitWeekStats(
                     habit=habit,
-                    due_days=due_days,
+                    due_days=frozenset(due_days),
                     completed_days=completed_days,
                 )
             )

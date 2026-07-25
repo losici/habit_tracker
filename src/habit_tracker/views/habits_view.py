@@ -190,20 +190,30 @@ def _open_habit_dialog(
         )
         for index, label in enumerate(WEEKDAYS)
     ]
-    weekday_row = ft.Row(
-        weekday_boxes,
-        wrap=True,
+    # Two fixed rows keep Sat/Sun inside the dialog hit area (wrapping a
+    # single Row overflowed AlertDialog content and made weekends untoggleable).
+    weekday_section = ft.Column(
+        [
+            ft.Row(weekday_boxes[:5], spacing=4),
+            ft.Row(weekday_boxes[5:], spacing=4),
+        ],
+        spacing=0,
+        tight=True,
         visible=bool(habit and habit.frequency == Frequency.WEEKLY),
     )
     error = ft.Text(color=ft.Colors.ERROR)
 
     def frequency_changed(_: ft.ControlEvent) -> None:
-        weekday_row.visible = frequency.value == Frequency.WEEKLY.value
+        weekday_section.visible = frequency.value == Frequency.WEEKLY.value
         controller.page.update()
 
     frequency.on_change = frequency_changed
 
-    dialog = ft.AlertDialog(modal=True, title=ft.Text("Edit habit" if habit else "Add habit"))
+    dialog = ft.AlertDialog(
+        modal=True,
+        scrollable=True,
+        title=ft.Text("Edit habit" if habit else "Add habit"),
+    )
 
     def save(_: ft.ControlEvent) -> None:
         selected_days = {
@@ -237,7 +247,7 @@ def _open_habit_dialog(
         controller.refresh()
 
     dialog.content = ft.Column(
-        [name, color, icon, frequency, weekday_row, error],
+        [name, color, icon, frequency, weekday_section, error],
         tight=True,
         width=460,
     )

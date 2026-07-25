@@ -94,3 +94,25 @@ def test_weekly_stats_reject_future_week(repos, profile):
 
     with pytest.raises(StatsError):
         service.weekly(profile.id, anchor=date(2026, 8, 3))
+
+
+def test_pre_creation_completions_count_in_weekly_stats(
+    repos, profile, habit_factory
+):
+    assert profile.id is not None
+    # Created Friday; a Thursday completion still counts in this week's stats.
+    habit = habit_factory(profile.id, created_on=TODAY)
+    assert habit.id is not None
+    repos.completions.set_done(habit.id, date(2026, 7, 23))
+    repos.completions.set_done(habit.id, TODAY)
+
+    service = StatsService(
+        repos.habits, repos.completions, today_fn=lambda: TODAY
+    )
+    stats = service.weekly(profile.id, week_start_day=0)
+    row = stats.habits[0]
+
+    assert date(2026, 7, 23) in row.due_days
+    assert date(2026, 7, 21) not in row.due_days  # unchecked pre-creation day
+    assert row.completed_count == 2
+    assert row.due_count == 2  # Thu completion + Fri (created day)

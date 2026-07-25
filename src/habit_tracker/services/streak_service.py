@@ -47,12 +47,20 @@ class StreakService:
         end = as_of or self._today()
         if end > self._today():
             raise StreakError("Streaks cannot be calculated for a future day.")
-        start = habit.created_at.date() if habit.created_at else end
-        if start > end:
-            return Streak(current=0, longest=0)
 
         completed = set(self.completions.completed_days(habit_id))
-        due_days = self._scheduled_days(habit, start, end)
+        created = habit.created_at.date() if habit.created_at else end
+        # Pre-creation completions count toward streaks without treating other
+        # pre-creation days as misses (PRD C3 AC4).
+        pre_creation = [
+            day
+            for day in sorted(completed)
+            if day < created and day <= end and habit.is_scheduled_on(day)
+        ]
+        start = created if created <= end else end
+        due_days = pre_creation + (
+            self._scheduled_days(habit, start, end) if start <= end else []
+        )
         return Streak(
             current=self._current_streak(due_days, completed, end),
             longest=self._longest_streak(due_days, completed),

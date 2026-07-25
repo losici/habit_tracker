@@ -86,7 +86,6 @@ class TodayService:
             habit
             for habit in self.habits.list_active(profile_id)
             if habit.is_due_on(target)
-            and (habit.created_at is None or habit.created_at.date() <= target)
         ]
         completed = self.completions.completions_for_profile(
             profile_id, target, target
@@ -118,7 +117,6 @@ class TodayService:
             raise HabitNotFoundError("Habit not found.")
         if habit.archived:
             raise CheckInNotAllowedError("Archived habits cannot be checked in.")
-        self._require_not_before_creation(habit, target)
         if not habit.is_due_on(target):
             raise CheckInNotAllowedError("This habit is not due on that day.")
 
@@ -138,7 +136,6 @@ class TodayService:
         habit = self.habits.get(habit_id)
         if habit is None or habit.profile_id != profile_id:
             raise HabitNotFoundError("Habit not found.")
-        self._require_not_before_creation(habit, target)
         if habit.archived or not habit.is_due_on(target):
             raise CheckInNotAllowedError("This habit is not due on that day.")
 
@@ -159,13 +156,6 @@ class TodayService:
             raise CheckInNotAllowedError(
                 f"Check-ins can only be edited up to "
                 f"{self.retroactive_days} days back."
-            )
-
-    @staticmethod
-    def _require_not_before_creation(habit: Habit, day: date) -> None:
-        if habit.created_at and day < habit.created_at.date():
-            raise CheckInNotAllowedError(
-                "A habit cannot be checked in before it was created."
             )
 
     @staticmethod

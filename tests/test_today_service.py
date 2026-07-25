@@ -86,6 +86,27 @@ def test_retroactive_window_and_future_days_are_guarded(
         service.toggle(profile.id, habit.id, TODAY + timedelta(days=1))
 
 
+def test_pre_creation_days_are_checkable_within_window(
+    repos, profile, habit_factory
+):
+    assert profile.id is not None
+    # Habit created "today"; yesterday must still appear for retroactive check-in.
+    habit = habit_factory(profile.id, created_on=TODAY)
+    assert habit.id is not None
+    service = TodayService(
+        repos.habits, repos.completions, today_fn=lambda: TODAY
+    )
+
+    yesterday = TODAY - timedelta(days=1)
+    snapshot = service.get_day(profile.id, yesterday)
+    assert [item.habit.id for item in snapshot.habits] == [habit.id]
+    assert snapshot.editable is True
+
+    updated = service.set_done(profile.id, habit.id, True, yesterday)
+    assert updated.completed_count == 1
+    assert updated.habits[0].done is True
+
+
 def test_cannot_check_in_foreign_or_non_due_habits(
     repos, profile, habit_factory
 ):
