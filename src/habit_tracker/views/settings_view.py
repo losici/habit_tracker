@@ -17,6 +17,7 @@ def build_settings_view(controller: "AppController") -> ft.Control:
     settings = controller.settings.get(controller.state.profile_id)
 
     week_start = ft.Dropdown(
+        key="settings-week-start",
         label="Week starts on",
         value=str(settings.week_start),
         options=[
@@ -79,11 +80,13 @@ def build_settings_view(controller: "AppController") -> ft.Control:
                 [
                     ft.OutlinedButton(
                         "Log out",
+                        key="settings-logout",
                         icon=ft.Icons.LOGOUT,
                         on_click=lambda _: controller.logout(),
                     ),
                     ft.FilledButton(
                         "Delete my profile and data",
+                        key="settings-delete-profile",
                         icon=ft.Icons.DELETE_FOREVER,
                         on_click=lambda _: _confirm_delete_profile(controller),
                     ),

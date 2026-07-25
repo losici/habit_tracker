@@ -31,9 +31,11 @@ def build_today_view(controller: "AppController") -> ft.Control:
             controller.state.profile_id, habit_id, as_of=snapshot.day
         )
         checkbox = ft.Checkbox(
+            key=f"today-habit-{habit_id}-complete",
             value=item.done,
             disabled=not snapshot.editable,
             tooltip="Mark complete",
+            semantics_label=f"Mark {item.habit.name} complete",
             on_change=lambda event, hid=habit_id: set_done(
                 hid, bool(event.control.value)
             ),

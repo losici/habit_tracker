@@ -139,6 +139,7 @@ def build_habits_view(controller: "AppController") -> ft.Control:
                     ),
                     ft.FilledButton(
                         "Add habit",
+                        key="habits-add",
                         icon=ft.Icons.ADD,
                         on_click=lambda _: _open_habit_dialog(controller),
                     ),
@@ -166,14 +167,21 @@ def build_habits_view(controller: "AppController") -> ft.Control:
 def _open_habit_dialog(
     controller: "AppController", habit: Optional[Habit] = None
 ) -> None:
-    name = ft.TextField(label="Name", value=habit.name if habit else "")
+    name = ft.TextField(
+        key="habit-dialog-name", label="Name", value=habit.name if habit else ""
+    )
     color = ft.TextField(
-        label="Color (hex)", value=habit.color if habit else "#4F46E5"
+        key="habit-dialog-color",
+        label="Color (hex)",
+        value=habit.color if habit else "#4F46E5",
     )
     icon = ft.TextField(
-        label="Icon name", value=habit.icon if habit else "check_circle"
+        key="habit-dialog-icon",
+        label="Icon name",
+        value=habit.icon if habit else "check_circle",
     )
     frequency = ft.Dropdown(
+        key="habit-dialog-frequency",
         label="Frequency",
         value=(habit.frequency.value if habit else Frequency.DAILY.value),
         options=[
@@ -185,7 +193,9 @@ def _open_habit_dialog(
     )
     weekday_boxes = [
         ft.Checkbox(
+            key=f"habit-dialog-weekday-{label.lower()}",
             label=label,
+            semantics_label=f"Schedule on {label}",
             value=bool(habit and index in habit.weekdays),
         )
         for index, label in enumerate(WEEKDAYS)
@@ -210,6 +220,7 @@ def _open_habit_dialog(
     frequency.on_change = frequency_changed
 
     dialog = ft.AlertDialog(
+        key="habit-dialog",
         modal=True,
         scrollable=True,
         title=ft.Text("Edit habit" if habit else "Add habit"),
@@ -252,8 +263,12 @@ def _open_habit_dialog(
         width=460,
     )
     dialog.actions = [
-        ft.TextButton("Cancel", on_click=lambda _: controller.page.close(dialog)),
-        ft.FilledButton("Save", on_click=save),
+        ft.TextButton(
+            "Cancel",
+            key="habit-dialog-cancel",
+            on_click=lambda _: controller.page.close(dialog),
+        ),
+        ft.FilledButton("Save", key="habit-dialog-save", on_click=save),
     ]
     controller.page.open(dialog)
 

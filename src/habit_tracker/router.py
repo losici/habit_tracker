@@ -97,6 +97,7 @@ class AppController:
             else ""
         )
         rail = ft.NavigationRail(
+            key="app-navigation",
             selected_index=selected_index,
             label_type=ft.NavigationRailLabelType.ALL,
             min_width=88,
@@ -126,6 +127,7 @@ class AppController:
                 actions=[
                     ft.Text(profile_name),
                     ft.IconButton(
+                        key="app-settings",
                         icon=ft.Icons.SETTINGS,
                         tooltip="Settings",
                         on_click=lambda _: self.go("/settings"),

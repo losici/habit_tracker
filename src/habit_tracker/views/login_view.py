@@ -18,20 +18,32 @@ def build_login_view(controller: "AppController") -> ft.View:
     register_error = ft.Text(color=ft.Colors.ERROR)
 
     profile_picker = ft.Dropdown(
+        key="auth-login-profile",
         label="Profile",
         value=profiles[0].username if profiles else None,
         options=[ft.DropdownOption(key=p.username, text=p.username) for p in profiles],
         width=320,
     )
     login_password = ft.TextField(
-        label="Password", password=True, can_reveal_password=True, width=320
+        key="auth-login-password",
+        label="Password",
+        password=True,
+        can_reveal_password=True,
+        width=320,
     )
 
-    register_username = ft.TextField(label="Username", width=320)
+    register_username = ft.TextField(
+        key="auth-register-username", label="Username", width=320
+    )
     register_password = ft.TextField(
-        label="Password", password=True, can_reveal_password=True, width=320
+        key="auth-register-password",
+        label="Password",
+        password=True,
+        can_reveal_password=True,
+        width=320,
     )
     register_confirm = ft.TextField(
+        key="auth-register-confirm-password",
         label="Confirm password",
         password=True,
         can_reveal_password=True,
@@ -81,10 +93,15 @@ def build_login_view(controller: "AppController") -> ft.View:
                     login_password,
                     login_error,
                     ft.FilledButton(
-                        "Log in", icon=ft.Icons.LOGIN, on_click=login, width=320
+                        "Log in",
+                        key="auth-login-submit",
+                        icon=ft.Icons.LOGIN,
+                        on_click=login,
+                        width=320,
                     ),
                     ft.TextButton(
                         "Create another local profile",
+                        key="auth-login-create-profile",
                         on_click=lambda _: _toggle_cards(
                             login_card, register_card, controller.page
                         ),
@@ -117,12 +134,14 @@ def build_login_view(controller: "AppController") -> ft.View:
                     register_error,
                     ft.FilledButton(
                         "Create profile",
+                        key="auth-register-submit",
                         icon=ft.Icons.PERSON_ADD,
                         on_click=register,
                         width=320,
                     ),
                     ft.TextButton(
                         "Back to login",
+                        key="auth-register-back-to-login",
                         visible=bool(profiles),
                         on_click=lambda _: _toggle_cards(
                             register_card, login_card, controller.page

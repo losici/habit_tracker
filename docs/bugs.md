@@ -38,10 +38,11 @@ Use the stable view/state and dialog IDs from
   - Likely cause: shared SQLite connection is not thread-safe across Flet event-handler threads.
   - **Fix:** `db.connect` now opens with `check_same_thread=False`. Login/register handlers also show an inline error if an unexpected exception occurs.
 
-### BUG-002 — Welcome Back profile field is dropdown-only; cannot type another profile name
+### BUG-002 — Product improvement: make profile creation clearer from Welcome Back
 
 - **Status:** Open
-- **Severity:** Medium
+- **Type:** Product improvement (current behavior is not a defect)
+- **Severity:** Low
 - **Area:** Login
 - **View/state ID:** `AUTH-LOGIN`
 - **Connection/action:** `AUTH-LOGIN` → Profile control
@@ -56,7 +57,9 @@ Use the stable view/state and dialog IDs from
 - **Frequency:** Always
 - **Notes or evidence:**
   - Observed on `AUTH-LOGIN` profile dropdown.
-  - Spec currently shows a Profile dropdown of existing profiles plus a separate "Create another profile" link to `AUTH-REGISTER`. Confirm during fix planning whether free typing is required, or whether create-another-profile is the intended path and the UI/copy needs clarifying.
+  - **Investigation — matches current product design:** `login_view` builds a read-only `ft.Dropdown` from `auth.list_profiles()` (existing usernames only), preselects the first profile, and has no empty option and no free-text entry. New profiles are created via the separate “Create another local profile” control, which toggles to the register card (`AUTH-REGISTER`) on the same `/login` route.
+  - **Spec alignment:** `ui-views.md` wireframe for `AUTH-LOGIN` shows a Profile dropdown plus “Create another profile.” PRD A4 AC1 says the Login screen lets the user “pick from existing profiles or create a new one,” not type an arbitrary username into the login form. `authenticate` only succeeds for an existing profile + password; typing a non-existent name would not create an account.
+  - **Improvement opportunity:** Keep the existing-profile picker, but make “Create another local profile” more prominent and clarify that unlisted names require creating a profile. Free typing is not required by the current PRD/wireframe.
 
 ### BUG-003 — After creating a profile, subsequent login is impossible (app is stuck)
 
@@ -129,6 +132,49 @@ Use the stable view/state and dialog IDs from
   - **Fix:** Removed creation-date filtering and `_require_not_before_creation` from `TodayService`. Streaks and weekly stats count pre-creation completions without treating other pre-creation days as misses. Unit tests cover the Today/streak/stats paths.
   - **Secondary causes (can also yield empty past days):** weekly frequency (habit not scheduled on that weekday); previously also BUG-004 (weekend weekdays may never be saved).
 
+### BUG-006 — Weekly statistics always show 100% (denominator ignores incomplete due days)
+
+- **Status:** Open
+- **Severity:** High
+- **Area:** Stats
+- **View/state ID:** `STATS-WEEK`
+- **Connection/action:** Navigation → Stats / Weekly statistics
+- **Environment:** Development (Poetry / Flet on Windows)
+- **Starting state:** Habit(s) tracked with mixed completed and incomplete due days in the current week (example: habits visible from Monday 20; one habit with 4 days checked and 3 unchecked)
+- **Steps to reproduce:**
+  1. Track at least one habit over a week with some days completed and some left incomplete.
+  2. Open Weekly statistics (`STATS-WEEK`).
+  3. Compare the shown completion rate / fraction to the actual checked vs unchecked due days.
+- **Expected:** Completion reflects completed due days ÷ all due days in the week (e.g. 4 checked + 3 unchecked → about 4/7, not 100%). Starting to track a new habit should change totals when that habit has due days in the week.
+- **Actual:** Statistics always show 100%. In the reported case the UI showed **4/4 (100%)** even though 3 due days were unchecked. There appears to be no difference whether a new habit was started or not.
+- **Frequency:** Always (reported during manual testing)
+- **Notes or evidence:**
+  - Suspected calculation issue: denominator may count only completed days (or only days with records), instead of all due days for active habits in the week.
+  - Related context: creation-date / availability-from-Monday-20 behavior may also interact with which days enter the week totals (see BUG-005 notes); verify stats aggregation separately from Today filtering.
+
+### BUG-007 — Unchecking today's habit does not reduce current streak or clear red flame
+
+- **Status:** Confirmed
+- **Severity:** High
+- **Area:** Today
+- **View/state ID:** `TODAY-LIST`
+- **Connection/action:** `TODAY-LIST` → uncheck habit checkbox for today
+- **Environment:** Development (Poetry / Flet on Windows)
+- **Starting state:** A habit is completed for today and shows a non-zero current streak with an active (red) flame
+- **Steps to reproduce:**
+  1. Open Today (`TODAY-LIST`) for the current day.
+  2. Ensure a habit is checked/completed and shows a current streak with a red flame.
+  3. Uncheck that habit for today.
+- **Expected:** Current streak updates immediately (drops when today's completion was required to keep the streak), and the flame is no longer shown as active/red for a broken or zero streak.
+- **Actual:** After unchecking, the current streak value does not go down and the flame stays red.
+- **Frequency:** Always (reported during manual testing)
+- **Notes or evidence:**
+  - Undo completion should recompute streak and refresh the row UI (Current / Best / flame state).
+  - Confirm whether streak recompute runs on toggle-off, and whether flame styling keys off stale streak or completion state.
+  - **Investigation — not a stale-UI bug:** `today_view.set_done` persists the undo, then `controller.refresh()` rebuilds the row and recalculates `streaks.for_habit(..., as_of=snapshot.day)`. Flame color is `ORANGE` when `streak.current` is non-zero, else outline (not a separate completion-based flag).
+  - **Root cause — intentional “grace for today” rule:** `StreakService._current_streak` excludes an incomplete `as_of` day from the walk, so an unchecked today does **not** break the prior streak. That matches PRD D1 AC3 (“A not-yet-completed today does not break the streak until the day ends”) and the service docstring / unit test `test_daily_streak_ignores_incomplete_today_until_day_ends`.
+  - **Observed math:** With prior days complete, check today → current N+1; uncheck today → current N (today’s contribution removed, prior streak kept). Flame stays active whenever N > 0. Only when today was the sole contributor does unchecking go to 0 and clear the flame.
+  - **Product decision needed:** Keep AC3 (close as working as designed / clarify copy, e.g. flame means “streak alive, today still open”), **or** change the rule so undoing today’s completion immediately treats today as a miss / zeros current streak (would contradict current PRD AC3). A middle option is a distinct “at risk” flame while today is unchecked.
 ## Bug entry template
 
 ### BUG-XXX — Short description
