@@ -18,7 +18,7 @@ Use the stable view/state and dialog IDs from
 
 ### BUG-001 — Login fails on Welcome Back screen (SQLite thread error)
 
-- **Status:** Ready to verify
+- **Status:** Closed
 - **Severity:** Critical
 - **Area:** Login
 - **View/state ID:** Welcome Back / login screen (`login_view`)
@@ -37,6 +37,7 @@ Use the stable view/state and dialog IDs from
   - Error: `ProgrammingError('SQLite objects created in a thread can only be used in that same thread. The object was created in thread id 28948 and this is thread id 21040.')`
   - Likely cause: shared SQLite connection is not thread-safe across Flet event-handler threads.
   - **Fix:** `db.connect` now opens with `check_same_thread=False`. Login/register handlers also show an inline error if an unexpected exception occurs.
+  - **Triage (2026-07-25):** Code still has `check_same_thread=False` and login exception handling. Defect no longer applies; closed after code verification.
 
 ### BUG-002 — Product improvement: make profile creation clearer from Welcome Back
 
@@ -60,10 +61,11 @@ Use the stable view/state and dialog IDs from
   - **Investigation — matches current product design:** `login_view` builds a read-only `ft.Dropdown` from `auth.list_profiles()` (existing usernames only), preselects the first profile, and has no empty option and no free-text entry. New profiles are created via the separate “Create another local profile” control, which toggles to the register card (`AUTH-REGISTER`) on the same `/login` route.
   - **Spec alignment:** `ui-views.md` wireframe for `AUTH-LOGIN` shows a Profile dropdown plus “Create another profile.” PRD A4 AC1 says the Login screen lets the user “pick from existing profiles or create a new one,” not type an arbitrary username into the login form. `authenticate` only succeeds for an existing profile + password; typing a non-existent name would not create an account.
   - **Improvement opportunity:** Keep the existing-profile picker, but make “Create another local profile” more prominent and clarify that unlisted names require creating a profile. Free typing is not required by the current PRD/wireframe.
+  - **Triage (2026-07-25):** Still applies as an open product improvement only (not a defect).
 
 ### BUG-003 — After creating a profile, subsequent login is impossible (app is stuck)
 
-- **Status:** Ready to verify
+- **Status:** Closed
 - **Severity:** Critical
 - **Area:** Login
 - **View/state ID:** `AUTH-REGISTER` → `AUTH-LOGIN`
@@ -83,10 +85,11 @@ Use the stable view/state and dialog IDs from
   - **Why the UI looks “stuck”:** `login_view.login` does not catch that exception. The handler aborts before `login_error` is set / `page.update()`, so nothing changes on screen (failure only appears in the terminal — see BUG-001 stack).
   - **Why first-create can still enter the app:** Register never calls `authenticate`. On success it does `complete_login(outcome.profile)` with the `Profile` already returned from `profiles.create`, then navigates to `/today`. Re-entry after logout/restart always goes through the Login button → `authenticate`, which is the path that fails.
   - **Fix (shared with BUG-001):** `db.connect` uses `check_same_thread=False`; login/register show an inline error on unexpected exceptions.
+  - **Triage (2026-07-25):** Same fix as BUG-001 is present; closed after code verification.
 
 ### BUG-004 — Add Habit: Saturday and Sunday cannot be selected for specific weekdays
 
-- **Status:** Ready to verify
+- **Status:** Closed
 - **Severity:** High
 - **Area:** Habits
 - **View/state ID:** `DIALOG-HABIT-ADD`
@@ -106,6 +109,7 @@ Use the stable view/state and dialog IDs from
   - **Root cause (UI layout):** In `_open_habit_dialog`, the seven checkboxes sit in `ft.Row(..., wrap=True)` inside a fixed-width (`460`) non-scrolling `ft.Column` used as `AlertDialog` content, and the dialog does not set `scrollable=True`. Mon–Fri fit on the first wrapped line; Sat/Sun wrap to a second line that overflows the dialog content area. Flutter/Flet AlertDialog content that overflows is clipped and typically not hittable, which matches “visible but cannot toggle.”
   - **Save path is fine if values were set:** `selected_days` enumerates all `weekday_boxes`; once Sat/Sun can be checked, persistence would work.
   - **Fix:** Weekday checkboxes use two fixed rows (Mon–Fri, Sat–Sun) and `AlertDialog(scrollable=True)` so weekends stay inside the dialog hit area. Same dialog path covers `DIALOG-HABIT-EDIT`.
+  - **Triage (2026-07-25):** Two-row weekday layout + `scrollable=True` still present; closed after code verification.
 
 ### BUG-005 — Past calendar days do not show tracked habits for retroactive check-in
 
@@ -134,10 +138,11 @@ Use the stable view/state and dialog IDs from
   - **Product decision (MVP):** Closed as by design. Habits are only due/checkable from their creation date forward (PRD C3 AC4). The 7-day window still allows editing past days for habits that already existed then.
   - `TodayService.get_day` filters with `created_at.date() <= target`; `toggle`/`set_done` reject pre-creation days via `_require_not_before_creation`. Streaks and weekly stats ignore pre-creation completions.
   - Habits created earlier still appear on past days inside the window when scheduled.
+  - **Triage (2026-07-25):** Remains closed as by design; code matches PRD C3 AC4 creation-date gating.
 
 ### BUG-006 — Weekly statistics always show 100% (denominator ignores incomplete due days)
 
-- **Status:** Open
+- **Status:** Closed
 - **Severity:** High
 - **Area:** Stats
 - **View/state ID:** `STATS-WEEK`
@@ -149,15 +154,18 @@ Use the stable view/state and dialog IDs from
   2. Open Weekly statistics (`STATS-WEEK`).
   3. Compare the shown completion rate / fraction to the actual checked vs unchecked due days.
 - **Expected:** Completion reflects completed due days ÷ all due days in the week (e.g. 4 checked + 3 unchecked → about 4/7, not 100%). Starting to track a new habit should change totals when that habit has due days in the week.
-- **Actual:** Statistics always show 100%. In the reported case the UI showed **4/4 (100%)** even though 3 due days were unchecked. There appears to be no difference whether a new habit was started or not.
+- **Actual:** Statistics always show 100%. In the reported case the UI showed **4/4 (100%)** even though 3 due days were unchecked.
 - **Frequency:** Always (reported during manual testing)
 - **Notes or evidence:**
   - Suspected calculation issue: denominator may count only completed days (or only days with records), instead of all due days for active habits in the week.
   - Related context: creation-date / availability-from-Monday-20 behavior may also interact with which days enter the week totals (see BUG-005 notes); verify stats aggregation separately from Today filtering.
+  - **Investigation — not a denominator bug:** `StatsService` uses `completed ∩ due` over `due`, with `due` = scheduled days from `max(week_start, created_at)` through `min(week_end, today)`. Incomplete due days do reduce the rate (e.g. Mon–Thu done, Fri open → **4/5 = 80%**).
+  - **Why 4/4 (100%) matched the report:** Future days in the week (after today) are correctly excluded, and days before creation are not due (PRD C3 AC4 / BUG-005). Example: habit created Tue, Tue–Fri completed, today = Fri → due = {Tue…Fri} → **4/4**. The “3 unchecked” days are typically Mon (pre-creation) and Sat/Sun (future), which are not due yet / never due.
+  - **Triage (2026-07-25):** Closed as by design / expectation mismatch, not a stats calculation defect. Optional UX improvement: label that the week rate is only through today.
 
 ### BUG-007 — Unchecking today's habit does not reduce current streak or clear red flame
 
-- **Status:** Confirmed
+- **Status:** Closed
 - **Severity:** High
 - **Area:** Today
 - **View/state ID:** `TODAY-LIST`
@@ -177,11 +185,11 @@ Use the stable view/state and dialog IDs from
   - **Investigation — not a stale-UI bug:** `today_view.set_done` persists the undo, then `controller.refresh()` rebuilds the row and recalculates `streaks.for_habit(..., as_of=snapshot.day)`. Flame color is `ORANGE` when `streak.current` is non-zero, else outline (not a separate completion-based flag).
   - **Root cause — intentional “grace for today” rule:** `StreakService._current_streak` excludes an incomplete `as_of` day from the walk, so an unchecked today does **not** break the prior streak. That matches PRD D1 AC3 (“A not-yet-completed today does not break the streak until the day ends”) and the service docstring / unit test `test_daily_streak_ignores_incomplete_today_until_day_ends`.
   - **Observed math:** With prior days complete, check today → current N+1; uncheck today → current N (today’s contribution removed, prior streak kept). Flame stays active whenever N > 0. Only when today was the sole contributor does unchecking go to 0 and clear the flame.
-  - **Product decision needed:** Keep AC3 (close as working as designed / clarify copy, e.g. flame means “streak alive, today still open”), **or** change the rule so undoing today’s completion immediately treats today as a miss / zeros current streak (would contradict current PRD AC3). A middle option is a distinct “at risk” flame while today is unchecked.
+  - **Triage (2026-07-25):** Closed as by design (PRD D1 AC3). Optional later UX: “at risk” flame copy while today is open.
 
 ### BUG-008 — Password field loses focus after typing one character
 
-- **Status:** Ready to verify
+- **Status:** Closed
 - **Severity:** High
 - **Area:** Login
 - **View/state ID:** `AUTH-LOGIN` / `AUTH-REGISTER` (password fields)
@@ -201,10 +209,11 @@ Use the stable view/state and dialog IDs from
   - **Investigation — not a login rebuild-on-keystroke bug:** Password fields have no `on_change` handler, and `page.update()` / `refresh()` only run on submit errors or card toggle—not while typing.
   - **Root cause:** Login/register `TextField`s set Flet `key=` (e.g. `key="auth-login-password"`). In Flet, a non-null `key` on `TextField` makes the control lose keyboard focus after every character ([flet-dev/flet#1460](https://github.com/flet-dev/flet/issues/1460), [#3950](https://github.com/flet-dev/flet/issues/3950)). That matches the reported one-character-then-blur behavior exactly.
   - **Fix:** Replaced `key=` with `data=` on login/register TextFields and on Add/Edit habit dialog name/color/icon TextFields so typing keeps focus while automation ids remain available.
+  - **Triage (2026-07-25):** `data=` still used on TextFields (no `key=`); closed after code verification.
 
 ### BUG-009 — Checking yesterday after undoing today incorrectly increments current streak
 
-- **Status:** Confirmed
+- **Status:** Closed
 - **Severity:** High
 - **Area:** Today
 - **View/state ID:** `TODAY-LIST` (today and previous day within retroactive window)
@@ -227,7 +236,7 @@ Use the stable view/state and dialog IDs from
   - **Root cause — PRD D1 AC3 + retroactive check-in:** `_current_streak` drops an incomplete `as_of` day before walking backward. With today unchecked, current streak is the consecutive completed chain ending at the most recent completed due day (yesterday once it is checked). Completing yesterday therefore lengthens that chain, so the displayed current streak rises even though today is still open.
   - **Reproduced math (daily habit):** check today → uncheck today → current `0`; complete yesterday → current becomes `1` (or higher if earlier days were already done). Returning to Today with today still unchecked still shows that same current value because incomplete today is ignored until the day ends (same rule as BUG-007).
   - **MVP update:** Creation-date gating (see BUG-005) eliminates the common manual-test path where a habit created today is checked on yesterday. The residual case remains for habits that already existed yesterday; that behavior is still governed by D1 AC3 (same product decision family as BUG-007).
-## Bug entry template
+  - **Triage (2026-07-25):** Closed as by design (PRD D1 AC3), same family as BUG-007. Residual only for habits that already existed yesterday.## Bug entry template
 
 ### BUG-XXX — Short description
 

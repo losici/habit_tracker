@@ -11,6 +11,7 @@ Small post-MVP improvements. Ordered by likely user value vs. effort.
 | INC-005 | Basic data export | Export habits + completions as CSV/JSON from Settings for backup and curiosity. |
 | INC-006 | **Habit validity window** | When adding/editing a habit, choose *from when* and *until when* it counts. Replaces the implicit “always from creation” rule. |
 | INC-007 | **Add the lotus brand image** | Use `imgs/Image_by_rawpixel.com_on_Magnific.jpg` as a visual identity element in the app, initially on Login/Register and suitable empty or welcome states. |
+| INC-008 | **Enter submits Login** | On the Login screen, pressing Enter on the keyboard is equivalent to pressing the Login button: correct password enters the app; wrong password shows the usual inline error. |
 
 ## INC-001 detail (emoji picker)
 
@@ -66,3 +67,11 @@ Streaks and weekly stats use the same window so % and flames match what the user
 - **Packaging:** Include the image in development and packaged Windows builds.
 - **Accessibility:** Give it a meaningful semantic label when informative, or mark it decorative.
 - **Licensing:** Confirm the Rawpixel/Magnific usage license and required attribution before distribution.
+
+## INC-008 detail (Enter submits Login)
+
+- **Where:** `AUTH-LOGIN` (Welcome Back / login form)
+- **UX:** Pressing Enter while focus is on the password field (or the login form) runs the same action as the Login button.
+- **Success:** Valid profile + password → authenticate and enter the app (same as clicking Login).
+- **Failure:** Invalid password or other auth failure → stay on Login and show the usual inline error (same as clicking Login).
+- **Scope:** Login only for this increment; Register Enter-to-submit can follow later if useful.
