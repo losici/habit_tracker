@@ -50,15 +50,8 @@ class StreakService:
 
         completed = set(self.completions.completed_days(habit_id))
         created = habit.created_at.date() if habit.created_at else end
-        # Pre-creation completions count toward streaks without treating other
-        # pre-creation days as misses (PRD C3 AC4).
-        pre_creation = [
-            day
-            for day in sorted(completed)
-            if day < created and day <= end and habit.is_scheduled_on(day)
-        ]
         start = created if created <= end else end
-        due_days = pre_creation + (
+        due_days = (
             self._scheduled_days(habit, start, end) if start <= end else []
         )
         return Streak(

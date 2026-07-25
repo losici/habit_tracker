@@ -78,21 +78,21 @@ def test_streak_rejects_foreign_habits_and_future_days(
         service.for_habit(profile.id, habit.id, as_of=date(2026, 7, 25))
 
 
-def test_pre_creation_completions_count_without_inventing_misses(
+def test_pre_creation_completions_are_ignored(
     repos, profile, habit_factory
 ):
     assert profile.id is not None
     habit = habit_factory(profile.id, created_on=TODAY)
     assert habit.id is not None
-    # Complete Wed and Fri before creation; leave Thu unchecked.
+    # Completions before creation must not form a streak.
     repos.completions.set_done(habit.id, date(2026, 7, 22))
-    repos.completions.set_done(habit.id, date(2026, 7, 24))
+    repos.completions.set_done(habit.id, date(2026, 7, 23))
+    repos.completions.set_done(habit.id, TODAY)
 
     service = StreakService(
         repos.habits, repos.completions, today_fn=lambda: TODAY
     )
     streak = service.for_habit(profile.id, habit.id)
 
-    # Unchecked Thu before creation is not a miss, so Wed+Fri form a streak.
-    assert streak.current == 2
-    assert streak.longest == 2
+    assert streak.current == 1
+    assert streak.longest == 1

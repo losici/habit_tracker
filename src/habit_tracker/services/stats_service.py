@@ -142,16 +142,6 @@ class StatsService:
                     for day in self._date_range(habit_start, habit_end)
                     if habit.is_scheduled_on(day)
                 )
-            # Pre-creation completions in this week count toward stats without
-            # inventing misses for other pre-creation days (PRD C3 AC4).
-            if created > start:
-                pre_end = min(habit_end, created - timedelta(days=1))
-                if start <= pre_end:
-                    due_days.update(
-                        day
-                        for day in self._date_range(start, pre_end)
-                        if habit.is_scheduled_on(day) and day in completed_days
-                    )
 
             if not due_days:
                 continue

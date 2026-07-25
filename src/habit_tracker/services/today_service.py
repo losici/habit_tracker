@@ -85,7 +85,7 @@ class TodayService:
         due_habits = [
             habit
             for habit in self.habits.list_active(profile_id)
-            if habit.is_due_on(target)
+            if self._exists_on(habit, target) and habit.is_due_on(target)
         ]
         completed = self.completions.completions_for_profile(
             profile_id, target, target
@@ -117,6 +117,7 @@ class TodayService:
             raise HabitNotFoundError("Habit not found.")
         if habit.archived:
             raise CheckInNotAllowedError("Archived habits cannot be checked in.")
+        self._require_not_before_creation(habit, target)
         if not habit.is_due_on(target):
             raise CheckInNotAllowedError("This habit is not due on that day.")
 
@@ -136,7 +137,10 @@ class TodayService:
         habit = self.habits.get(habit_id)
         if habit is None or habit.profile_id != profile_id:
             raise HabitNotFoundError("Habit not found.")
-        if habit.archived or not habit.is_due_on(target):
+        if habit.archived:
+            raise CheckInNotAllowedError("Archived habits cannot be checked in.")
+        self._require_not_before_creation(habit, target)
+        if not habit.is_due_on(target):
             raise CheckInNotAllowedError("This habit is not due on that day.")
 
         self.completions.set_done(habit_id, target, done)
@@ -156,6 +160,19 @@ class TodayService:
             raise CheckInNotAllowedError(
                 f"Check-ins can only be edited up to "
                 f"{self.retroactive_days} days back."
+            )
+
+    @staticmethod
+    def _exists_on(habit: Habit, day: date) -> bool:
+        """Whether the habit existed on ``day`` (creation date inclusive)."""
+        if habit.created_at is None:
+            return True
+        return habit.created_at.date() <= day
+
+    def _require_not_before_creation(self, habit: Habit, day: date) -> None:
+        if not self._exists_on(habit, day):
+            raise CheckInNotAllowedError(
+                "Habits cannot be checked in before their creation date."
             )
 
     @staticmethod

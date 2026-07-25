@@ -146,7 +146,7 @@ As a user I want to fix a missed check-in for a recent day so that my streak ref
 - AC1: User can open a recent day (within a bounded window — see Open Questions) and toggle completion for a habit that was due that day.
 - AC2: Days outside the allowed window are read-only.
 - AC3: Retroactive changes recompute streaks and stats accordingly.
-- AC4: A currently active habit can be completed on any day within the retroactive window when its frequency schedules it, including days before the habit was created.
+- AC4: A habit is only due and checkable from its creation date forward; days before creation are never eligible, even inside the retroactive window.
 
 ### Epic D — Streaks
 
@@ -239,7 +239,7 @@ flowchart TD
 - **Missed day:** A due day that ends without completion counts as a miss and breaks the current streak. Non-due days are ignored (never a miss).
 - **Editing frequency:** Changing a habit's frequency applies **going forward** from the edit date. Past completion records are preserved; historical streaks/stats are computed against the frequency that was in effect (MVP simplification: if per-day frequency history is not tracked, document that past days use the current frequency and note this limitation — see Open Questions).
 - **Archive vs delete:** Archiving preserves history and past weekly stats; deleting removes the habit and its records after explicit confirmation.
-- **Retroactive edits:** Allowed only within a bounded recent window; older days are read-only to keep streaks trustworthy. A currently active habit is eligible on scheduled days in this window regardless of its creation date, and those completions count toward streaks and stats.
+- **Retroactive edits:** Allowed only within a bounded recent window; older days are read-only to keep streaks trustworthy. Inside that window a habit is eligible only on scheduled days on or after its creation date; completions before creation do not count toward streaks or stats.
 - **Day boundary / timezone:** The current day is based on the device's local date. If the device timezone or clock changes, the app uses the local date at the moment of the action.
 - **Empty states:** No habits → Today shows a friendly prompt to add one. No due habits today → "Nothing due today." First week → weekly trend shows "no comparison yet."
 - **Deleting all data:** Settings offers an explicit, confirmed "delete my data" action for the current profile.

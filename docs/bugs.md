@@ -109,7 +109,7 @@ Use the stable view/state and dialog IDs from
 
 ### BUG-005 — Past calendar days do not show tracked habits for retroactive check-in
 
-- **Status:** Ready to verify
+- **Status:** Closed
 - **Severity:** High
 - **Area:** Today
 - **View/state ID:** `TODAY-EMPTY` (possibly should be `TODAY-LIST` for past days within the window)
@@ -121,8 +121,8 @@ Use the stable view/state and dialog IDs from
   2. On the Today calendar, go to a past day.
   3. Look for the habit already being tracked and try to mark it.
   4. If the empty state is shown, click “Add a habit.”
-- **Expected:** Existing habits that were due on that past day appear so the user can complete/undo them (retroactive check-in within the allowed window).
-- **Actual:** The already-tracked habit is not shown on the past day. Clicking “Add a habit” navigates to the Habits list screen instead of allowing check-in for an existing tracked habit.
+- **Expected (original report):** Existing habits that were due on that past day appear so the user can complete/undo them, including habits created today.
+- **Actual:** A habit created today is not shown on past days. Clicking “Add a habit” navigates to the Habits list.
 - **Frequency:** Always (reported during manual testing)
 - **Notes or evidence:**
   - User intent is retroactive completion of an existing habit, not creating a new habit.
@@ -131,6 +131,9 @@ Use the stable view/state and dialog IDs from
   - **Product decision:** PRD C3 now explicitly requires a currently active habit to be checkable on any frequency-scheduled day within the retroactive window, including days before the habit was created. The creation-date guards therefore violate the requirement and must be removed; pre-creation retroactive completions must also count toward streaks and stats.
   - **Fix:** Removed creation-date filtering and `_require_not_before_creation` from `TodayService`. Streaks and weekly stats count pre-creation completions without treating other pre-creation days as misses. Unit tests cover the Today/streak/stats paths.
   - **Secondary causes (can also yield empty past days):** weekly frequency (habit not scheduled on that weekday); previously also BUG-004 (weekend weekdays may never be saved).
+  - **Product decision (MVP):** Closed as by design. Habits are only due/checkable from their creation date forward (PRD C3 AC4). The 7-day window still allows editing past days for habits that already existed then.
+  - `TodayService.get_day` filters with `created_at.date() <= target`; `toggle`/`set_done` reject pre-creation days via `_require_not_before_creation`. Streaks and weekly stats ignore pre-creation completions.
+  - Habits created earlier still appear on past days inside the window when scheduled.
 
 ### BUG-006 — Weekly statistics always show 100% (denominator ignores incomplete due days)
 
@@ -223,7 +226,7 @@ Use the stable view/state and dialog IDs from
   - **Investigation — not a stale recompute bug:** `today_view` always recalculates `streaks.for_habit(..., as_of=snapshot.day)` after `set_done` + `refresh`. Completions for yesterday persist correctly.
   - **Root cause — PRD D1 AC3 + retroactive check-in:** `_current_streak` drops an incomplete `as_of` day before walking backward. With today unchecked, current streak is the consecutive completed chain ending at the most recent completed due day (yesterday once it is checked). Completing yesterday therefore lengthens that chain, so the displayed current streak rises even though today is still open.
   - **Reproduced math (daily habit):** check today → uncheck today → current `0`; complete yesterday → current becomes `1` (or higher if earlier days were already done). Returning to Today with today still unchecked still shows that same current value because incomplete today is ignored until the day ends (same rule as BUG-007).
-  - **Product decision needed:** Keep AC3 (close as working as designed; document that filling yesterday while today is open can raise current streak / keep the flame). Or change streak rules so an incomplete today caps/hides current streak until today is completed (would contradict current AC3). Same decision family as BUG-007.
+  - **MVP update:** Creation-date gating (see BUG-005) eliminates the common manual-test path where a habit created today is checked on yesterday. The residual case remains for habits that already existed yesterday; that behavior is still governed by D1 AC3 (same product decision family as BUG-007).
 ## Bug entry template
 
 ### BUG-XXX — Short description

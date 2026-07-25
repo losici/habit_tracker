@@ -36,7 +36,7 @@ Frequency (daily / weekdays) still decides *which* days inside that window are d
 
 | Question | Decision |
 | --- | --- |
-| See it in the past? | Yes, only if **Starts on** is within the existing **7-day** retroactive window. No earlier start — honesty + keep using the app; 7 days is already the gentleness allowance. |
+| See it in the past? | Deferred for post-MVP. MVP keeps creation-date gating (habits only from creation forward). If this increment ships later, **Starts on** must not imply pre-creation check-in unless PRD C3 is deliberately reopened; any earlier start stays within the **7-day** retroactive window. |
 | See it in the next days? | Yes, while today ≤ **Ends on** (or there is no end). Future calendar days stay non-navigable for check-in; the habit remains due when those days arrive. |
 | Always, or until a date? | Both: open-ended (“no end date”) or a concrete **Ends on**. |
 | Can the duration be expanded? | Yes on Edit: move **Starts on** earlier (still not before today − 7), clear or push **Ends on** later. |
