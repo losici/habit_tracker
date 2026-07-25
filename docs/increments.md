@@ -1,17 +1,24 @@
 # Habit Tracker — Next Increments
 
-Small post-MVP improvements. Ordered by likely user value vs. effort.
+Small post-MVP improvements. The current implementation priority is:
+
+1. **INC-007** — adopt the lotus image as the app logo
+2. **INC-008** — submit Login with Enter
+3. **INC-001** — add the emoji picker
+4. **INC-002** — add color swatches
+
+The remaining increments are not yet prioritized.
 
 | ID | Increment | Notes |
 | --- | --- | --- |
+| INC-007 | **Use the lotus image as the app logo** | Adopt `imgs/Image_by_rawpixel.com_on_Magnific.jpg` as the product logo throughout the app, beginning with Login/Register and the packaged application icon where supported. |
+| INC-008 | **Enter submits Login** | On the Login screen, pressing Enter on the keyboard is equivalent to pressing the Login button: correct password enters the app; wrong password shows the usual inline error. |
 | INC-001 | **Emoji picker on Add/Edit habit** | Replace the free-text icon name with a curated grid of typical habit emojis (e.g. 💧 🏃 📚 🧘 🥗 💤). User taps one; same choice available when editing. Show the emoji on Today, Habits, and Stats lists. |
 | INC-002 | Color swatches on Add/Edit habit | Replace the hex text field with a small set of preset colors (and keep hex as optional advanced input if needed). |
 | INC-003 | Clearer “create profile” from Welcome Back | Make “Create another local profile” more obvious so new household users are not stuck picking only existing names (see BUG-002). |
 | INC-004 | Streak flame “at risk” state | While today is still unchecked, show a distinct flame style so it is clear the streak is alive but not yet secured (see BUG-007 product options). |
 | INC-005 | Basic data export | Export habits + completions as CSV/JSON from Settings for backup and curiosity. |
 | INC-006 | **Habit validity window** | When adding/editing a habit, choose *from when* and *until when* it counts. Replaces the implicit “always from creation” rule. |
-| INC-007 | **Add the lotus brand image** | Use `imgs/Image_by_rawpixel.com_on_Magnific.jpg` as a visual identity element in the app, initially on Login/Register and suitable empty or welcome states. |
-| INC-008 | **Enter submits Login** | On the Login screen, pressing Enter on the keyboard is equivalent to pressing the Login button: correct password enters the app; wrong password shows the usual inline error. |
 
 ## INC-001 detail (emoji picker)
 
@@ -59,14 +66,16 @@ Streaks and weekly stats use the same window so % and flames match what the user
 2. After **Ends on**, the habit stays **ended** (inactive for new due days). The user may **extend** the end date (or clear it) to resume, or **archive** it deliberately. No auto-archive.
 3. Shortening or shifting the window over days that already have check-ins **keeps history**; existing completions are never deleted by a validity edit.
 
-## INC-007 detail (lotus brand image)
+## INC-007 detail (lotus app logo)
 
 - **Asset:** `imgs/Image_by_rawpixel.com_on_Magnific.jpg`
-- **Initial placement:** Login/Register header, replacing or accompanying the current generic check-circle icon.
+- **Role:** This lotus image is the app's official logo, not a generic decorative image.
+- **Initial placement:** Login/Register header, replacing the current generic check-circle icon.
+- **App identity:** Use it for the packaged application icon and other product-branding surfaces where the platform and image format support it.
 - **Presentation:** Preserve the aspect ratio, avoid stretching, and size it responsively without dominating the forms.
 - **Packaging:** Include the image in development and packaged Windows builds.
-- **Accessibility:** Give it a meaningful semantic label when informative, or mark it decorative.
-- **Licensing:** Confirm the Rawpixel/Magnific usage license and required attribution before distribution.
+- **Accessibility:** Label it “Habit Tracker logo” when informative, or mark it decorative where adjacent text already identifies the app.
+- **Licensing:** Keep the Rawpixel/Magnific attribution in the project README. Confirm that the applicable source license permits logo use before distribution.
 
 ## INC-008 detail (Enter submits Login)
 

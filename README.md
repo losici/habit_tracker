@@ -4,6 +4,10 @@ A desktop-first, offline habit tracker built with [Flet](https://flet.dev) (Flut
 
 See [`docs/`](docs/) for the product spec ([PRD.md](docs/PRD.md)), architecture ([architecture.md](docs/architecture.md)), and build plan ([tasks.md](docs/tasks.md)).
 
+## Logo attribution
+
+The lotus image used as the Habit Tracker logo is `imgs/Image_by_rawpixel.com_on_Magnific.jpg`, credited as “Image by rawpixel.com on Magnific.”
+
 ## Requirements
 
 - Python 3.12 or 3.13
