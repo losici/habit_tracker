@@ -43,9 +43,18 @@ def connect(db_path: Optional[Union[str, Path]] = None) -> sqlite3.Connection:
 
     Pass ``":memory:"`` for an ephemeral in-memory database (used by tests).
     Enables foreign keys and returns rows as ``sqlite3.Row`` (dict-like).
+
+    ``check_same_thread=False`` is required because Flet may invoke UI event
+    handlers on a different thread than the one that opened the connection
+    during app startup. This is a single-user desktop app with one shared
+    connection; callers should still avoid concurrent writes on that object.
     """
     path = str(db_path) if db_path is not None else str(get_db_path())
-    conn = sqlite3.connect(path, detect_types=sqlite3.PARSE_DECLTYPES)
+    conn = sqlite3.connect(
+        path,
+        detect_types=sqlite3.PARSE_DECLTYPES,
+        check_same_thread=False,
+    )
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
     return conn

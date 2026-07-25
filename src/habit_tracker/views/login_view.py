@@ -39,9 +39,14 @@ def build_login_view(controller: "AppController") -> ft.View:
     )
 
     def login(_: ft.ControlEvent) -> None:
-        outcome = controller.auth.authenticate(
-            profile_picker.value or "", login_password.value or ""
-        )
+        try:
+            outcome = controller.auth.authenticate(
+                profile_picker.value or "", login_password.value or ""
+            )
+        except Exception:
+            login_error.value = "Unable to log in. Please try again."
+            controller.page.update()
+            raise
         if outcome.success and outcome.profile:
             controller.complete_login(outcome.profile)
             return
@@ -49,11 +54,16 @@ def build_login_view(controller: "AppController") -> ft.View:
         controller.page.update()
 
     def register(_: ft.ControlEvent) -> None:
-        outcome = controller.auth.register(
-            register_username.value or "",
-            register_password.value or "",
-            register_confirm.value or "",
-        )
+        try:
+            outcome = controller.auth.register(
+                register_username.value or "",
+                register_password.value or "",
+                register_confirm.value or "",
+            )
+        except Exception:
+            register_error.value = "Unable to create profile. Please try again."
+            controller.page.update()
+            raise
         if outcome.success and outcome.profile:
             controller.complete_login(outcome.profile)
             return

@@ -1,4 +1,5 @@
 from datetime import date
+import threading
 
 from habit_tracker.models import Frequency, Habit
 
@@ -6,6 +7,25 @@ from habit_tracker.models import Frequency, Habit
 def test_schema_is_current_and_foreign_keys_enabled(conn):
     assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+
+
+def test_connection_can_be_used_from_another_thread(repos):
+    """Flet may call UI handlers off the thread that opened the DB connection."""
+    errors: list[BaseException] = []
+    result: list[int] = []
+
+    def worker() -> None:
+        try:
+            result.append(repos.profiles.count())
+        except BaseException as exc:
+            errors.append(exc)
+
+    thread = threading.Thread(target=worker)
+    thread.start()
+    thread.join()
+
+    assert errors == []
+    assert result == [0]
 
 
 def test_profile_delete_cascades_habits_completions_and_settings(
