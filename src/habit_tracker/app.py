@@ -1,12 +1,9 @@
-"""Application setup and Flet entry.
-
-For the scaffold this renders a placeholder screen so the app runs end to end.
-Routing, theme, and views are added in later tasks (see docs/tasks.md).
-"""
+"""Application setup and Flet entry."""
 
 import flet as ft
 
-from habit_tracker import __version__
+from habit_tracker.data.db import connect, init_db
+from habit_tracker.router import AppController
 
 
 def main(page: ft.Page) -> None:
@@ -15,21 +12,17 @@ def main(page: ft.Page) -> None:
     page.window.height = 700
     page.window.min_width = 640
     page.window.min_height = 480
-
-    page.add(
-        ft.SafeArea(
-            ft.Column(
-                [
-                    ft.Text("Habit Tracker", size=28, weight=ft.FontWeight.BOLD),
-                    ft.Text(f"Scaffold running (v{__version__})", size=14),
-                ],
-                alignment=ft.MainAxisAlignment.CENTER,
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                expand=True,
-            ),
-            expand=True,
-        )
+    page.padding = 0
+    page.theme_mode = ft.ThemeMode.SYSTEM
+    page.theme = ft.Theme(
+        color_scheme_seed=ft.Colors.INDIGO,
+        visual_density=ft.VisualDensity.COMFORTABLE,
     )
+
+    conn = connect()
+    init_db(conn)
+    controller = AppController(page, conn)
+    controller.start()
 
 
 def run() -> None:
